@@ -1,0 +1,87 @@
+# Пул исполнителей. Актуализация бесплатных тарифов на 16.12.2026.
+# Отключённые = требуют карту/подписку или выродившийся free-тариф (риск-таблица ТЗ).
+providers:
+  openrouter:
+    enabled: true
+    type: openai_compatible
+    base_url: "https://openrouter.ai/api/v1"
+    api_key_env: "OPENROUTER_API_KEY"
+    models:
+      - "openrouter/free"
+      - "recursive/flint-v1.1:free"
+    rate_limit: { rpm: 20, rpd: 50 }
+    priority: 1
+    task_types: ["text", "code", "search", "analysis"]
+    timeout: 90
+    extra_body:
+      reasoning: { effort: "low" }
+
+  gemini:
+    enabled: true
+    type: openai_compatible
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+    api_key_env: "GEMINI_API_KEY"
+    models: ["gemini-flash-lite-latest"]  # lite быстрая; flash-latest давал таймаут 90с
+    rate_limit: { rpm: 15, rpd: 1500 }
+    priority: 2
+    task_types: ["text", "analysis", "search"]
+
+  groq:
+    enabled: true
+    type: openai_compatible
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+    models: ["openai/gpt-oss-120b"]  # llama-4-scout удалён (404)
+    rate_limit: { rpm: 30, rpd: 14400 }
+    priority: 3
+    task_types: ["text", "code"]
+
+  cerebras:
+    enabled: false   # требует карту даже для free-кредитов — противоречит N1
+    type: openai_compatible
+    base_url: "https://api.cerebras.ai/v1"
+    api_key_env: "CEREBRAS_API_KEY"
+    models: ["llama3.3-70b"]
+    rate_limit: { rpm: 30, rpd: 14400 }
+    priority: 4
+    task_types: ["text", "code"]
+
+  mistral:
+    enabled: false   # 402: требует подписку/бюджет — противоречит N1
+    type: openai_compatible
+    base_url: "https://api.mistral.ai/v1"
+    api_key_env: "MISTRAL_API_KEY"
+    models: ["mistral-small-latest"]
+    rate_limit: { rpm: 60, rpd: 0 }
+    priority: 5
+    task_types: ["text", "code", "analysis"]
+
+  sambanova:
+    enabled: false   # 402: free-доступ требует карту — противоречит N1
+    type: openai_compatible
+    base_url: "https://api.sambanova.ai/v1"
+    api_key_env: "SAMBANOVA_API_KEY"
+    models: ["DeepSeek-V3.1"]   # llama-3.3 удалена (410 GONE)
+    rate_limit: { rpm: 20, rpd: 1000 }
+    priority: 6
+    task_types: ["text", "analysis"]
+
+  pollinations:
+    enabled: false   # free-тариф выродился: 1 ответ/45с + сломанные алиасы
+    type: openai_compatible
+    base_url: "https://text.pollinations.ai/openai"
+    chat_path: ""
+    api_key_env: null
+    models: ["openai"]
+    rate_limit: { rpm: 1, rpd: 500 }
+    priority: 7
+    task_types: ["text"]
+
+# Этап 5 (F6): агрегация для сложных вопросов. Простые идут обычной цепочкой.
+aggregate:
+  enabled: true
+  tasks: ["analysis", "search"]
+  min_chars: 160
+  workers: 2
+  synth_provider: "openrouter"
+  synth_model: "openrouter/free"
